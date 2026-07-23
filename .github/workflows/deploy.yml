@@ -31,7 +31,7 @@ jobs:
       - name: Configure AWS Credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}   # ← The IAM Role ARN we created in Terraform
+          role-to-assume: ${{ secrets.GTHUB_ACTIONS_ROLE_ARN }}   # ← The IAM Role ARN we created in Terraform
           aws-region:     ${{ env.AWS_REGION }}
           # No AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY needed!
 

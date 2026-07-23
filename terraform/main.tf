@@ -9,7 +9,7 @@ terraform {
 
   # Remote state in S3 (create this bucket manually once before running)
   backend "s3" {
-    bucket         = "YOUR-TERRAFORM-STATE-BUCKET"   # ← Replace after lunch
+    bucket         = "aexplorer00-terraform-state" # ← Replace after lunch
     key            = "sre-incident-api/terraform.tfstate"
     region         = "us-east-1"
     dynamodb_table = "terraform-state-lock"
@@ -36,8 +36,8 @@ locals {
 # This is the BRIDGE between GitHub and AWS IAM
 # ─────────────────────────────────────────────────────────────────
 resource "aws_iam_openid_connect_provider" "github" {
-  url             = "https://token.actions.githubusercontent.com"
-  client_id_list  = ["sts.amazonaws.com"]
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
 
   # GitHub's OIDC thumbprint (stable, rarely changes)
   thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]
@@ -130,7 +130,7 @@ resource "aws_lambda_function" "incident_api" {
   filename         = data.archive_file.lambda_zip.output_path
   source_code_hash = data.archive_file.lambda_zip.output_base64sha256
   role             = aws_iam_role.lambda_exec.arn
-  handler          = "main.handler"       # mangum wraps FastAPI for Lambda
+  handler          = "main.handler" # mangum wraps FastAPI for Lambda
   runtime          = "python3.11"
   timeout          = 30
   memory_size      = 256
