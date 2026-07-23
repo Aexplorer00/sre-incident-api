@@ -1,0 +1,75 @@
+name: Deploy SRE Incident API
+
+on:
+  push:
+    branches: [main]        # Deploy on merge to main
+  pull_request:
+    branches: [main]        # Plan only on PRs
+
+# Required for OIDC token generation
+permissions:
+  id-token: write   # ← Allows GitHub to generate a JWT OIDC token
+  contents: read    # ← Allows reading the repo code
+
+env:
+  AWS_REGION:       us-east-1
+  TF_WORKING_DIR:   ./terraform
+
+jobs:
+  deploy:
+    name: Terraform Plan & Apply
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── Step 1: Check out the code ──────────────────────────────────
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # ── Step 2: OIDC Authentication (THE MAGIC STEP — no secrets!) ──
+      # GitHub generates a short-lived JWT. AWS validates it.
+      # Temporary credentials are injected as environment variables.
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}   # ← The IAM Role ARN we created in Terraform
+          aws-region:     ${{ env.AWS_REGION }}
+          # No AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY needed!
+
+      # ── Step 3: Verify AWS identity (great for debugging) ───────────
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      # ── Step 4: Setup Terraform ──────────────────────────────────────
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.8.0"
+
+      # ── Step 5: Terraform Init (connect to S3 backend) ──────────────
+      - name: Terraform Init
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform init
+
+      # ── Step 6: Terraform Format Check ──────────────────────────────
+      - name: Terraform Format Check
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform fmt -check
+
+      # ── Step 7: Terraform Validate ───────────────────────────────────
+      - name: Terraform Validate
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform validate
+
+      # ── Step 8: Terraform Plan (always runs — on PRs AND main) ───────
+      - name: Terraform Plan
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          terraform plan \
+            -var="github_repo=${{ github.repository }}" \
+            -out=tfplan
+
+      # ── Step 9: Terraform Apply (ONLY on push to main, not on PRs) ───
+      - name: Terraform Apply
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform apply -auto-approve tfplan
