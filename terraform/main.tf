@@ -9,7 +9,7 @@ terraform {
 
   # Remote state in S3 (create this bucket manually once before running)
   backend "s3" {
-    bucket         = "YOUR-TERRAFORM-STATE-BUCKET"   # ← Replace after lunch
+    bucket         = "aexplorer00-terraform-state"   # ← Replace after lunch
     key            = "sre-incident-api/terraform.tfstate"
     region         = "us-east-1"
     dynamodb_table = "terraform-state-lock"
