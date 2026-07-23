@@ -19,5 +19,5 @@ variable "environment" {
 variable "github_repo" {
   description = "GitHub repo in format 'owner/repo-name' (used in OIDC trust policy)"
   type        = string
-  default     = "Aexplorer00/sre-incident-api"
+  default     = "*explorer00/sre-incident-api"  # ← Wildcard handles A vs a
 }
